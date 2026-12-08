@@ -1,6 +1,6 @@
 # BatLLM status
 
-Last updated: 2026-11-06 22:45
+Last updated: 2026-12-08 12:15
 
 ## Project and release phase
 
@@ -8,10 +8,12 @@ BatLLM is a Python/Kivy research, education and two-player battle game. Human pr
 
 ## Current capabilities
 
+- Experimental two-player LAN web mode: `python run_batllm_lan.py` starts the existing Kivy game and a local HTTP server, then prints one tokenised browser link per player. Browser prompts are submitted to the existing `GameBoard`; the host's Ollama configuration remains authoritative. This is a single in-memory room for same-LAN use. The browser uses a responsive mobile and desktop layout with English/Spanish language selection; player prompts and model commands are not translated. The web client separates styles, translations and application logic, with a bilingual command reference and per-bot position, rotation and shield indicators.
 - Two players, two bots, round prompts, shared or independent conversation histories, and optional game-state prompt augmentation.
 - Asynchronous gameplay requests, guarded inference callbacks and guarded scheduled turns; fresh histories for new games and conversation/state rollback for cancelled rounds.
 - Strict native Ollama inference through the shared published Modelito 1.4.8 adapter; structured roles, generation options, `stream: false`, explicit deadlines and propagated errors.
 - Ollama status, start, warm-up, local inventory, downloads and deletion at BatLLM’s configured endpoint. Shutdown requires an ownership receipt matching endpoint, PID and process creation time; external services remain running.
+- Windows model setup helper: `scripts/windows/batllm-model-setup.ps1` reads the configured Ollama inventory and selects an installed model, persisting only `llm.model` through `AppConfig`. It never downloads or warms a model, starts/stops Ollama, unloads models, or edits shipped defaults; real Windows/Ollama execution remains a manual check. Its CLI disables Kivy argument parsing before importing `AppConfig`, with a subprocess regression that runs without an inherited `KIVY_NO_ARGS` setting.
 - Only the latest model selection persists after readiness succeeds; selection never automatically unloads other models. Both management interfaces confirm deletion, unload and download actions. Startup never pulls missing models.
 - Remote model-family catalogue discovery uses Modelito at the configured endpoint; failures remain explicit and both interfaces retain confirmed downloads by entered model name.
 - Atomic configuration and session persistence. Session-v2 exports contain completed turns, frozen rules and a configuration metadata snapshot, without live metadata queries during saving.
@@ -25,6 +27,7 @@ Python `3.10`–`3.12` (`3.12` recommended); macOS, Linux and Windows. Homebrew 
 ```bash
 python -m pip install -r requirements.txt
 python run_batllm.py
+python run_batllm_lan.py
 python run_game_analyzer.py
 python run_tests.py core
 python run_tests.py non-live
@@ -35,9 +38,13 @@ Headless validation uses `KIVY_WINDOW=mock`, `KIVY_NO_ARGS=1` and `KIVY_NO_CONSO
 
 ## Architecture and important paths
 
+- `run_batllm_lan.py`: experimental Kivy host and two-player LAN launcher.
+- `src/network/`: tokenised two-seat HTTP server, Kivy-thread bridge and static browser client.
 - `src/game/`: Kivy coordination, pure replay semantics, histories, v2 sessions and v3 research traces.
 - `src/llm/chat.py`: shared strict inference adapter for desktop and research.
 - `src/llm/service.py`: BatLLM configuration, explicit-endpoint management operations and owned-process lifecycle.
+- `src/llm/model_setup.py`: deterministic installed-model selection and user-preference update for the Windows setup command.
+- `scripts/windows/batllm-model-setup.ps1`: Windows entry point for local model selection.
 - `src/configs/app_config.py`: section-validated loading, execution-only setting overrides and atomic preference writes.
 - `src/configs/configurator.py`: standalone editor using the same strict transport and explicit-endpoint management operations.
 - `src/util/paths.py`: resources, user state and legacy-session copying.
@@ -54,6 +61,10 @@ Shipped defaults in `src/configs/config.yaml` are read-only. Preferences and rel
 Both management interfaces use explicit BatLLM endpoints and the guarded service facade. Temporary game/UI settings are excluded from incidental preference saves. Ownership receipts are stored in the user directory, allowing a helper subprocess to start a service that the application can later stop safely.
 
 ## Validation evidence
+
+Windows LAN validation on 8 December 2026: 18/18 reconnection browser tests, 10/10 responsive viewports (EN/ES), 4/4 LAN HTTP tests and 4/4 Browser Doctor unit tests passed. Browser tests used a simulated API with Playwright 1.57.0 and Chromium 143.0.7499.4. Automatic reconnection preserves player identity and unsent prompts while the host remains active. Physical cross-device reconnection remains unverified.
+
+The LAN MVP branch head `5600a80` passed hosted Multiplatform Validation on 24 November 2026: source and launcher compilation, the focused LAN HTTP tests (3 passed on Ubuntu, Windows and macOS), documentation validation on all three systems, seven Homebrew packaging tests, and two mock-Ollama transport smoke tests. See [the workflow run](https://github.com/lucasborges2001/BatLLM/actions/runs/45452269862). This is pipeline validation only: the LAN tests use a fake board and do not verify real GameBoard/Kivy integration, a real Ollama model, browser rendering on physical devices, Windows firewall behaviour or a cross-device LAN match. The full non-live suite was not run for this MVP change.
 
 Pre-fork verification on 6 November 2026 used a fresh Python 3.12 environment
 installed from `requirements.txt`, including the published Modelito 1.4.8:
@@ -87,6 +98,7 @@ Earlier evidence remains in the [27 October native rehearsal](docs/NATIVE_REHEAR
 
 ## Known limitations and pending work
 
+- Experimental LAN web MVP: the host must run the Kivy desktop app and its configured Ollama service; clients use plain HTTP on the same LAN. It supports one in-memory room and two fixed seats. There is no TLS, Internet tunnel, persistence, host-restart recovery, spectator mode, multiple rooms or production-grade identity/rate limiting. Windows Firewall may need to allow Python on private networks. On Windows, the project virtual environment passed Doctor (9 checks) and the host launched successfully; two local browser tabs showed distinct seats, bot state and accepted prompts on `7ba7145`. Both displayed `ERR` commands afterwards; the compact desktop browser layout was subsequently observed on Windows at `47b8633`. Successful inference/combat, the extracted assets, command help, corrected coordinate mapping and cross-device validation remain pending.
 - Homebrew publishing hardening (31 October 2026): the publish job is restricted to `krahd/BatLLM`, so workshop-fork tags cannot publish to the shared tap. The tap clone uses pinned `actions/checkout@v6` with a scoped repository token, rather than embedding that token in the Git remote URL. Workflow execution after this change has not yet been validated; the shared token's provider-side scope and rotation remain to verify.
 
 - **A1/A2 repaired:** bundle installers select/check Python 3.10–3.12 and smoke checks validate the installed interpreter; the analyser uses a single custom file-list layout so native row selection works. Windows/Linux native installer acceptance remains unrun.
@@ -99,4 +111,4 @@ Earlier evidence remains in the [27 October native rehearsal](docs/NATIVE_REHEAR
 - Finish the UI consistency and accessibility work in `docs/UI_UNIFICATION_PLAN_1_0.md` before 1.0 sign-off.
 - Longer term: separate remaining Kivy coordination, then design the server contract for networked play before adding clients or shared repositories.
 
-Last updated: 2026-11-06 22:45
+Last updated: 2026-12-08 12:15

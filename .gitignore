@@ -236,3 +236,5 @@ logs/
 
 # Local test and audit artefacts
 /tmp/
+
+/.venv_browser/
