@@ -8,6 +8,10 @@ header > *, .summary > *, .header-actions > * { min-width: 0; max-width: 100%; }
 h1 { margin: 0 0 2px; font-size: 1.45rem; }
 .muted { color: #a8b2c8; font-size: .88rem; }
 .pill { background: #252e42; border-radius: 999px; padding: 6px 11px; font-size: .85rem; overflow-wrap: anywhere; }
+#connection { border: 1px solid #64748b; }
+#connection[data-state="connected"] { border-color: #3d9a70; color: #b5f2d2; }
+#connection[data-state="reconnecting"] { border-color: #d69a3d; color: #ffe0a3; }
+#connection[data-state="invalid_token"], #connection[data-state="connectionError"] { border-color: #c45b62; color: #ffc3c7; }
 .layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; flex: 1; min-height: 0; }
 .panel { background: #1a2030; border: 1px solid #30394d; border-radius: 12px; padding: 14px; min-width: 0; }
 .arena-panel { display: grid; place-items: center; min-height: 0; }

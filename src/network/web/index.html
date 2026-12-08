@@ -24,7 +24,7 @@
           <svg aria-hidden="true" viewBox="0 0 60 40"><path fill="#aa151b" d="M0 0h60v40H0z"/><path fill="#f1bf00" d="M0 10h60v20H0z"/></svg> ES
         </button>
       </div>
-      <div class="pill" id="connection">Connecting</div>
+      <div class="pill" id="connection" role="status" aria-live="polite" aria-atomic="true" data-state="connecting">Connecting</div>
       <button class="help-button" id="help-button" type="button" aria-haspopup="dialog" data-i18n="help">Help</button>
     </div>
   </header>
@@ -68,7 +68,7 @@
         <textarea id="prompt" maxlength="4000" required disabled></textarea>
         <button id="submit" type="submit" disabled>Submit prompt</button>
       </form>
-      <div id="notice" role="status"></div>
+      <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
     </section>
   </div>
 </main>

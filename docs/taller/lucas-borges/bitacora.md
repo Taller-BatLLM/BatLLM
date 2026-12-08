@@ -183,3 +183,19 @@ A partir de esta experiencia surgió la propuesta de implementar un modo multiju
 - Ampliar la validación del Connector a aislamiento entre bots, cambios de modo, límites de partida/ronda, concurrencia y recuperación ante desconexiones. El P0 solo validó dos mensajes consecutivos en un mismo contexto.
 - Completar el replay y revisar State Diff de la sesión del 27/10.
 - Investigar la causa del bloqueo de interfaz observado el 27/10.
+
+
+### 08/12/2026 — Mejoras responsive y reconexión LAN
+
+**Horario:** 08:30 a 13:30 — **5 horas.**
+
+Se realizaron mejoras en la interfaz web de BatLLM para adaptar su visualización a dispositivos móviles y de escritorio. Se implementó la reconexión automática ante interrupciones de red, conservando la identidad del jugador y los prompts sin enviar, y recuperando el estado actualizado de la partida sin recargar la página.
+
+Se incorporaron pruebas automatizadas mediante Playwright, obteniendo los siguientes resultados:
+
+- Responsive: 10/10 resoluciones aprobadas.
+- Reconexión: 18/18 pruebas aprobadas.
+- Servidor LAN: 4/4 pruebas aprobadas.
+- Browser Doctor: 4/4 pruebas aprobadas.
+
+Los cambios de responsive quedaron publicados en la rama `feature/online-lan-mvp` (commit `e4543d5`).
