@@ -1,6 +1,6 @@
 # BatLLM status
 
-Last updated: 2026-11-24 12:20
+Last updated: 2026-12-08 12:15
 
 ## Project and release phase
 
@@ -8,7 +8,7 @@ BatLLM is a Python/Kivy research, education and two-player battle game. Human pr
 
 ## Current capabilities
 
-- Experimental two-player LAN web mode: `python run_batllm_lan.py` starts the existing Kivy game and a local HTTP server, then prints one tokenised browser link per player. Browser prompts are submitted to the existing `GameBoard`; the host's Ollama configuration remains authoritative. This is a single in-memory room for same-LAN use. The browser uses a side-by-side desktop layout with English/Spanish language selection; player prompts and model commands are not translated. The web client separates styles, translations and application logic, with a bilingual command reference and per-bot position, rotation and shield indicators.
+- Experimental two-player LAN web mode: `python run_batllm_lan.py` starts the existing Kivy game and a local HTTP server, then prints one tokenised browser link per player. Browser prompts are submitted to the existing `GameBoard`; the host's Ollama configuration remains authoritative. This is a single in-memory room for same-LAN use. The browser uses a responsive mobile and desktop layout with English/Spanish language selection; player prompts and model commands are not translated. The web client separates styles, translations and application logic, with a bilingual command reference and per-bot position, rotation and shield indicators.
 - Two players, two bots, round prompts, shared or independent conversation histories, and optional game-state prompt augmentation.
 - Asynchronous gameplay requests, guarded inference callbacks and guarded scheduled turns; fresh histories for new games and conversation/state rollback for cancelled rounds.
 - Strict native Ollama inference through the shared published Modelito 1.4.8 adapter; structured roles, generation options, `stream: false`, explicit deadlines and propagated errors.
@@ -62,6 +62,8 @@ Both management interfaces use explicit BatLLM endpoints and the guarded service
 
 ## Validation evidence
 
+Windows LAN validation on 8 December 2026: 18/18 reconnection browser tests, 10/10 responsive viewports (EN/ES), 4/4 LAN HTTP tests and 4/4 Browser Doctor unit tests passed. Browser tests used a simulated API with Playwright 1.57.0 and Chromium 143.0.7499.4. Automatic reconnection preserves player identity and unsent prompts while the host remains active. Physical cross-device reconnection remains unverified.
+
 The LAN MVP branch head `5600a80` passed hosted Multiplatform Validation on 24 November 2026: source and launcher compilation, the focused LAN HTTP tests (3 passed on Ubuntu, Windows and macOS), documentation validation on all three systems, seven Homebrew packaging tests, and two mock-Ollama transport smoke tests. See [the workflow run](https://github.com/lucasborges2001/BatLLM/actions/runs/45452269862). This is pipeline validation only: the LAN tests use a fake board and do not verify real GameBoard/Kivy integration, a real Ollama model, browser rendering on physical devices, Windows firewall behaviour or a cross-device LAN match. The full non-live suite was not run for this MVP change.
 
 Pre-fork verification on 6 November 2026 used a fresh Python 3.12 environment
@@ -109,4 +111,4 @@ Earlier evidence remains in the [27 October native rehearsal](docs/NATIVE_REHEAR
 - Finish the UI consistency and accessibility work in `docs/UI_UNIFICATION_PLAN_1_0.md` before 1.0 sign-off.
 - Longer term: separate remaining Kivy coordination, then design the server contract for networked play before adding clients or shared repositories.
 
-Last updated: 2026-11-24 12:20
+Last updated: 2026-12-08 12:15
