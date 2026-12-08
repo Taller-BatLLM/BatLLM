@@ -24,6 +24,7 @@ This directory contains the maintained documentation for BatLLM. Each page has o
 ## Contributor documentation
 
 - [Contributing](CONTRIBUTING.md): development setup, architecture, configuration, tests, CI, packaging, release work, and troubleshooting.
+- [Windows Doctor](WINDOWS_DOCTOR.md): read-only Windows source-environment diagnostic and smoke tests.
 - [Installation channels and mutable state](STATE_AND_INSTALLATION.md): where configuration and sessions are written in source, packaged, Homebrew, and test environments.
 - [Merged-main audit — 30 October 2026](MAIN_AUDIT_2026_10_30.md): Modelito 1.4.8 integration, full/live tests, native gameplay and replay, installation findings and targeted repairs.
 - [Post-merge adversarial audit](ADVERSARIAL_AUDIT_2026_10_26.md): remaining findings against merged main, with isolated reproductions and an upstream Modelito handoff.
@@ -42,15 +43,17 @@ This directory contains the maintained documentation for BatLLM. Each page has o
 
 ## Research documentation
 
-The implementation and reproducibility material for the URUCON 2026 work is under [research/urucon2026](../research/urucon2026/README.md). The editable manuscript is intentionally maintained in the separate `academic-writing` repository; this repository contains the software and research artefact only.
+- The implementation and reproducibility material for the URUCON 2026 work is under [research/urucon2026](../research/urucon2026/README.md). The editable manuscript is intentionally maintained in the separate academic-writing repository; this repository contains the software and research artefact only.
+- [Lucas Borges — workshop log](taller/lucas-borges/bitacora.md): concise record of workshop work, evidence and pending checks.
+- [Ollama context experiment](taller/lucas-borges/experimentos/ollama-memory-poc.md): API-level context-forwarding experiment, separate from Windows Doctor and BatLLM application integration.
 
 ## Current support summary
 
-- Python `3.10`–`3.12`; Python `3.12` is recommended.
+- Python 3.10–3.12; Python 3.12 is recommended.
 - macOS, Linux, and Windows source and release-bundle workflows.
 - Apple Silicon macOS Homebrew formula.
-- Local Ollama model runtime through `modelito`.
+- Local Ollama model runtime through modelito.
 - Saved-session schema v2 for the user-facing Game Analyzer.
 - Schema v3 for the headless URUCON research runtime and verifier.
 
-The repository version is recorded in [`VERSION`](../VERSION). Current validation and unresolved manual checks are recorded once, in [STATUS.md](../STATUS.md), rather than repeated throughout the documentation.
+The repository version is recorded in [VERSION](../VERSION). Current validation and unresolved manual checks are recorded once, in [STATUS.md](../STATUS.md), rather than repeated throughout the documentation.
