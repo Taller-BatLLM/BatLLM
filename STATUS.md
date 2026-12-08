@@ -1,28 +1,29 @@
 # BatLLM status
 
-Last updated: 2026-12-08 12:15
+Last updated: 2026-12-08 15:39
 
 ## Project and release phase
 
-BatLLM is a Python/Kivy research, education and two-player battle game. Human prompts mediate model commands inside a deterministic game world. Version `0.3.6` remains in `0.x` hardening. The published Modelito 1.4.8 migration is merged into `main`; the source baseline is tested, but native UI and download-deadline findings keep stable 1.0 gates unsigned.
+BatLLM is a Python/Kivy research, education and two-player battle game. Human prompts mediate model commands inside a deterministic game world. Version `0.3.6` remains in `0.x` hardening. Runtime and Homebrew requirements pin published Modelito 1.4.9; the non-live suite passes against it. Native UI and download-deadline findings keep stable 1.0 gates unsigned.
 
 ## Current capabilities
 
 - Experimental two-player LAN web mode: `python run_batllm_lan.py` starts the existing Kivy game and a local HTTP server, then prints one tokenised browser link per player. Browser prompts are submitted to the existing `GameBoard`; the host's Ollama configuration remains authoritative. This is a single in-memory room for same-LAN use. The browser uses a responsive mobile and desktop layout with English/Spanish language selection; player prompts and model commands are not translated. The web client separates styles, translations and application logic, with a bilingual command reference and per-bot position, rotation and shield indicators.
+- Windows model setup helper: `scripts/windows/batllm-model-setup.ps1` reads the configured Ollama inventory and selects an installed model, persisting only `llm.model` through `AppConfig`. It never downloads or warms a model, starts/stops Ollama, unloads models, or edits shipped defaults; real Windows/Ollama execution remains a manual check. Its CLI disables Kivy argument parsing before importing `AppConfig`, with a subprocess regression that runs without an inherited `KIVY_NO_ARGS` setting.
+
 - Two players, two bots, round prompts, shared or independent conversation histories, and optional game-state prompt augmentation.
 - Asynchronous gameplay requests, guarded inference callbacks and guarded scheduled turns; fresh histories for new games and conversation/state rollback for cancelled rounds.
-- Strict native Ollama inference through the shared published Modelito 1.4.8 adapter; structured roles, generation options, `stream: false`, explicit deadlines and propagated errors.
-- Ollama status, start, warm-up, local inventory, downloads and deletion at BatLLM’s configured endpoint. Shutdown requires an ownership receipt matching endpoint, PID and process creation time; external services remain running.
-- Windows model setup helper: `scripts/windows/batllm-model-setup.ps1` reads the configured Ollama inventory and selects an installed model, persisting only `llm.model` through `AppConfig`. It never downloads or warms a model, starts/stops Ollama, unloads models, or edits shipped defaults; real Windows/Ollama execution remains a manual check. Its CLI disables Kivy argument parsing before importing `AppConfig`, with a subprocess regression that runs without an inherited `KIVY_NO_ARGS` setting.
+- Strict native Ollama inference through the shared Modelito adapter; structured roles, generation options, `stream: false`, explicit deadlines and propagated errors.
+- Ollama status, start, warm-up, local inventory, downloads and deletion at BatLLMÔÇÖs configured endpoint. Shutdown requires an ownership receipt matching endpoint, PID and process creation time; external services remain running.
 - Only the latest model selection persists after readiness succeeds; selection never automatically unloads other models. Both management interfaces confirm deletion, unload and download actions. Startup never pulls missing models.
 - Remote model-family catalogue discovery uses Modelito at the configured endpoint; failures remain explicit and both interfaces retain confirmed downloads by entered model name.
 - Atomic configuration and session persistence. Session-v2 exports contain completed turns, frozen rules and a configuration metadata snapshot, without live metadata queries during saving.
-- Game Analyzer validates action records and replay states, and flags response–command disagreement and turn-continuity breaks.
+- Game Analyzer validates action records and replay states, and flags responseÔÇôcommand disagreement and turn-continuity breaks.
 - Headless schema-v3 research runtime and verifier use the committed JSON Schema before semantic checks and preserve application-level invocation evidence, grounding, replay and semantic-event checks. This does not authenticate model execution or historical traces.
 
 ## Environment and commands
 
-Python `3.10`–`3.12` (`3.12` recommended); macOS, Linux and Windows. Homebrew targets Apple Silicon macOS. Runtime dependencies are maintained in `requirements.txt`; the Homebrew subset is in `packaging/homebrew/requirements.txt`.
+Python `3.10`ÔÇô`3.12` (`3.12` recommended); macOS, Linux and Windows. Homebrew targets Apple Silicon macOS. Runtime dependencies are maintained in `requirements.txt`; the Homebrew subset is in `packaging/homebrew/requirements.txt`.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -40,11 +41,12 @@ Headless validation uses `KIVY_WINDOW=mock`, `KIVY_NO_ARGS=1` and `KIVY_NO_CONSO
 
 - `run_batllm_lan.py`: experimental Kivy host and two-player LAN launcher.
 - `src/network/`: tokenised two-seat HTTP server, Kivy-thread bridge and static browser client.
+- `src/llm/model_setup.py`: deterministic installed-model selection and user-preference update for the Windows setup command.
+- `scripts/windows/batllm-model-setup.ps1`: Windows entry point for local model selection.
+
 - `src/game/`: Kivy coordination, pure replay semantics, histories, v2 sessions and v3 research traces.
 - `src/llm/chat.py`: shared strict inference adapter for desktop and research.
 - `src/llm/service.py`: BatLLM configuration, explicit-endpoint management operations and owned-process lifecycle.
-- `src/llm/model_setup.py`: deterministic installed-model selection and user-preference update for the Windows setup command.
-- `scripts/windows/batllm-model-setup.ps1`: Windows entry point for local model selection.
 - `src/configs/app_config.py`: section-validated loading, execution-only setting overrides and atomic preference writes.
 - `src/configs/configurator.py`: standalone editor using the same strict transport and explicit-endpoint management operations.
 - `src/util/paths.py`: resources, user state and legacy-session copying.
@@ -66,6 +68,32 @@ Windows LAN validation on 8 December 2026: 18/18 reconnection browser tests, 10/
 
 The LAN MVP branch head `5600a80` passed hosted Multiplatform Validation on 24 November 2026: source and launcher compilation, the focused LAN HTTP tests (3 passed on Ubuntu, Windows and macOS), documentation validation on all three systems, seven Homebrew packaging tests, and two mock-Ollama transport smoke tests. See [the workflow run](https://github.com/lucasborges2001/BatLLM/actions/runs/45452269862). This is pipeline validation only: the LAN tests use a fake board and do not verify real GameBoard/Kivy integration, a real Ollama model, browser rendering on physical devices, Windows firewall behaviour or a cross-device LAN match. The full non-live suite was not run for this MVP change.
 
+The 30 November Modelito 1.4.9 consumer audit passed the Python 3.12 core
+preflight (**4 passed**) and non-live suite (**349 passed, 2 skipped**) in a
+fresh environment installed from the pinned requirements. All 45 installed
+Modelito Python files matched the published-release source. Twelve new tests
+use real loopback HTTP through BatLLM's adapter and connector to cover
+reasoning/tool-call chunks, malformed answer fields, partial-stream failures,
+and failed-request history rollback followed by recovery. Dependency
+consistency, compilation and documentation checks passed. Native GUI and live
+Ollama acceptance were not repeated; A3/A4 remain open.
+
+Modelito 1.4.9 migration: a fresh public PyPI package installed into an isolated
+target passed the Python 3.12 core preflight (**4 passed**) and non-live suite
+(**337 passed, 2 skipped**); the import path and version were checked. No live
+Ollama, native GUI or install-level packaging validation was performed.
+
+Urgent audit repairs on 10 November 2026 fixed the prompt-history retrieve crash,
+the configurator's first-run placeholder configuration, unsubstituted rule
+placeholders and an invalid example in the augmented system instructions, and
+the Ollama shell scripts' module path and interpreter selection. A fresh Python
+3.12 environment installed from `requirements.txt` passed **337 non-live tests,
+2 live tests skipped**, the four-test core preflight, the documentation check and
+Pylint at **8.83/10**, including five new Homebrew generator and workflow
+checks. The 17 urgent-repair regressions execute both shell scripts up to
+argument parsing; 15 of them fail against the previous code. No real Ollama
+operation, native GUI rehearsal or `python run_tests.py full` run was performed.
+
 Pre-fork verification on 6 November 2026 used a fresh Python 3.12 environment
 installed from `requirements.txt`, including the published Modelito 1.4.8:
 **315 non-live tests passed, 2 live tests skipped**, plus the four-test core
@@ -82,11 +110,11 @@ from consuming their arguments, and newly built research packages exclude local
 poster-capture state. Historical committed artefacts remain unchanged. See
 [workshop setup](docs/CONTRIBUTING.md#workshop-forks).
 
-The targeted A1/A2 repairs passed **314 non-live tests, 2 live tests skipped**, the four-test core preflight, Pylint **8.83/10**, compilation and documentation checks. A fresh macOS bundle selected Python **3.12.16** despite a default Python **3.15.2**; both native launchers opened successfully. Physical analyser row selection, preview changes and opening the selected save passed in source and installed-bundle checks at 800×600. Directory navigation and Refresh also passed. See [repair verification](docs/MAIN_AUDIT_2026_10_30.md#targeted-repair-verification--30-october-2026).
+The targeted A1/A2 repairs passed **314 non-live tests, 2 live tests skipped**, the four-test core preflight, Pylint **8.83/10**, compilation and documentation checks. A fresh macOS bundle selected Python **3.12.16** despite a default Python **3.15.2**; both native launchers opened successfully. Physical analyser row selection, preview changes and opening the selected save passed in source and installed-bundle checks at 800├ù600. Directory navigation and Refresh also passed. See [repair verification](docs/MAIN_AUDIT_2026_10_30.md#targeted-repair-verification--30-october-2026).
 
 The [30 October main audit](docs/MAIN_AUDIT_2026_10_30.md) records results against merged application commit `b1f7d3d` and distinguishes source, live, native and installation acceptance:
 
-- All five post-merge hosted workflows passed, including the Python 3.10–3.12 Linux/macOS/Windows CI matrix, multiplatform validation, dependency audit, research validation and Pages deployment.
+- All five post-merge hosted workflows passed, including the Python 3.10ÔÇô3.12 Linux/macOS/Windows CI matrix, multiplatform validation, dependency audit, research validation and Pages deployment.
 - Fresh public Modelito 1.4.8 installation verified; `python run_tests.py full` passed **310 tests with no skips**, following the four-test core preflight. Live smoke used the existing Ollama service with isolated application state and left that external service running.
 - Native macOS SDL2 source rehearsal passed one complete game using the shipped two-round/eight-turn length: **32 real `smollm2:latest` plays**. Save, in-app/standalone analyser, replay navigation and compatibility rejection passed through Recent Sessions. Independent traversal of **48 replay positions found zero mismatches**; a tampered control was detected.
 - A test-owned Ollama server started, warmed the installed model, established ownership and stopped; the pre-existing external server remained running. No real model download, deletion or explicit unload was performed.
@@ -98,17 +126,20 @@ Earlier evidence remains in the [27 October native rehearsal](docs/NATIVE_REHEAR
 
 ## Known limitations and pending work
 
-- Experimental LAN web MVP: the host must run the Kivy desktop app and its configured Ollama service; clients use plain HTTP on the same LAN. It supports one in-memory room and two fixed seats. There is no TLS, Internet tunnel, persistence, host-restart recovery, spectator mode, multiple rooms or production-grade identity/rate limiting. Windows Firewall may need to allow Python on private networks. On Windows, the project virtual environment passed Doctor (9 checks) and the host launched successfully; two local browser tabs showed distinct seats, bot state and accepted prompts on `7ba7145`. Both displayed `ERR` commands afterwards; the compact desktop browser layout was subsequently observed on Windows at `47b8633`. Successful inference/combat, the extracted assets, command help, corrected coordinate mapping and cross-device validation remain pending.
-- Homebrew publishing hardening (31 October 2026): the publish job is restricted to `krahd/BatLLM`, so workshop-fork tags cannot publish to the shared tap. The tap clone uses pinned `actions/checkout@v6` with a scoped repository token, rather than embedding that token in the Git remote URL. Workflow execution after this change has not yet been validated; the shared token's provider-side scope and rotation remain to verify.
+- Experimental LAN web MVP: one in-memory room with two fixed seats, using HTTP on the local network. Automatic reconnection preserves player identity and unsent prompts while the host remains active. No TLS, Internet tunnelling, persistence or host-restart recovery. Physical cross-device reconnection remains unverified.
 
-- **A1/A2 repaired:** bundle installers select/check Python 3.10–3.12 and smoke checks validate the installed interpreter; the analyser uses a single custom file-list layout so native row selection works. Windows/Linux native installer acceptance remains unrun.
-- **A3 — small-window gameplay:** command headings and footer actions clip/overlap at 800×600. Enlarging the window worked; responsive/minimum-size behaviour needs repair.
-- **A4 — download deadline:** management downloads check elapsed time only after an event arrives. A local delayed stream exceeded the requested total timeout. Enforce the remaining deadline during reads and add a partial-progress stall regression.
+- **Homebrew channel not yet published:** `krahd/homebrew-tap` contains no `batllm` formula and the newest repository tag is `v0.3.0`, so the README's `brew install` command cannot succeed until a `v0.3.6` tag is pushed and the publishing workflow runs. The job is restricted to `krahd/BatLLM`, now renders the formula on an Apple Silicon macOS runner, and the generator rejects wheels for other platforms or Python versions. The CI Homebrew dry-run uses the same runner and Python 3.12. On 10 November 2026 the generator rendered a syntactically valid 31-resource formula from the worktree on Apple Silicon macOS; no Homebrew install was run against it, and the workflow itself, the shared token's provider-side scope and its rotation remain unvalidated.
+
+- **A1/A2 repaired:** bundle installers select/check Python 3.10ÔÇô3.12 and smoke checks validate the installed interpreter; the analyser uses a single custom file-list layout so native row selection works. Windows/Linux native installer acceptance remains unrun.
+- **A3 ÔÇö small-window gameplay:** command headings and footer actions clip/overlap at 800├ù600. Enlarging the window worked; responsive/minimum-size behaviour needs repair.
+- **A4 ÔÇö download deadline:** management downloads check elapsed time only after an event arrives. A local delayed stream exceeded the requested total timeout. Enforce the remaining deadline during reads and add a partial-progress stall regression.
 - Native first-run on Linux/Windows, Homebrew GUI gameplay/save, missing/stopped/unresponsive Ollama UI recovery, actual download/deletion, native malformed-output and damage/fatal-shot paths, exhaustive save/exit/recovery and accessibility remain acceptance work. See the audit for the exact scope.
+- User configurations created by the configurator's earlier first-run behaviour may still hold an empty model, a 10-second timeout and a null context size; they are not repaired automatically. Deleting those keys from the user `config.yaml` restores the shipped defaults.
+- The non-augmented system-instruction files are empty, so non-augmented games send no command grammar to the model. Whether this is intended remains to confirm.
 - Saved v2 sessions do not preserve context/augmentation modes per round or authenticate per-request model identity. v2 analysis is weaker than the v3 research contract; neither authenticates a serving binary or model weights.
 - Ownership receipts identify BatLLM-launched processes, not per-client model ownership within a shared server. Explicit model deletion/download controls still affect real shared resources.
 - Console cancellation retires UI output immediately and closes its iterator when a fragment or configured read deadline returns; it does not abort a blocked provider read instantly.
 - Finish the UI consistency and accessibility work in `docs/UI_UNIFICATION_PLAN_1_0.md` before 1.0 sign-off.
 - Longer term: separate remaining Kivy coordination, then design the server contract for networked play before adding clients or shared repositories.
 
-Last updated: 2026-12-08 12:15
+Last updated: 2026-12-08 15:39
