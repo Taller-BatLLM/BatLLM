@@ -250,3 +250,100 @@ El documento completo, con pasos exactos, entorno, tablas por turno y límites, 
 4. **Actualización de documentación**
 
    Se agregaron nuevas entradas a la bitácora de los días 17, 23 y 24/11 e incorporé dos archivos de evidencia: la sesión de la prueba exploratoria de prompts y la observación reproducible sobre el resaltado del turno en Game Analyzer.
+
+---
+
+## 2026-11-24 - Clase 5 y coordinación del taller
+
+**Tiempo y participantes:** 45 min de clase.
+
+**Temas tratados:** Game Analyzer, soporte de trazas V3, salida estructurada y modos de juego.
+
+Se indicó abrir un issue por el problema del árbol de turnos y realizar pruebas conjuntas para evaluar distintas combinaciones de formato de salida y nivel de ayuda al modelo.
+
+---
+
+## 2026-11-30 al 2026-12-01 - Investigación y planificación de mejoras del Game Analyzer
+
+**Tiempo y participantes:** 4 h de trabajo individual.
+
+- 30/11: 2 h.
+- 01/12: 2 h.
+
+**Trabajo:** se revisaron las posibles contribuciones al Game Analyzer y se analizó la relación entre la corrección del problema del árbol de turnos y la incorporación de soporte para trazas V3.
+
+Se consideró la necesidad de contemplar la futura versión web en el diseño y la arquitectura de las nuevas funcionalidades.
+
+También se exploró la posibilidad de volver a ejecutar una partida guardada utilizando nuevos prompts y conservando las condiciones iniciales, para lo cual se revisó el funcionamiento del motor de replay.
+
+Se inició el estudio de las herramientas de generación y verificación de trazas V3 mediante el análisis de la documentación y del código fuente de los scripts `run_batllm_research.py` y `run_batllm_verify.py`, utilizando ChatGPT como herramienta de apoyo. Se analizaron las diferencias entre las capacidades actuales de reproducción de partidas del Game Analyzer y las de verificación de trazas V3.
+
+Adicionalmente, se consideró la posibilidad de proporcionar retroalimentación al modelo ante comandos inválidos, en relación con los niveles de ayuda del juego.
+
+**Resultado:** se establecieron las prioridades de trabajo, se identificaron herramientas que podrían aprovecharse para incorporar soporte de trazas V3 al Game Analyzer y se prepararon las dudas para la próxima clase.
+
+**Siguiente paso:** generar y verificar trazas V3 para estudiar su estructura, contenido y posibilidades de integración en el Game Analyzer.
+
+---
+
+## 2026-12-01 - Clase 6 y coordinación del taller
+
+**Tiempo y participantes:** 30 min de clase.
+
+**Temas tratados:** actualización de Modelito, separación del razonamiento y las respuestas de los modelos, repetición de partidas con nuevos prompts y avances de los integrantes del taller.
+
+Se mantuvo como prioridad la investigación del soporte de trazas V3 en Game Analyzer.
+
+---
+
+## 2026-12-07 al 2026-12-08 - Investigación y definición del soporte de trazas V3 en Game Analyzer
+
+**Tiempo y participantes:** aproximadamente 10 h 30 min de trabajo individual, con asistencia de ChatGPT.
+
+- 07/12: 4 h 47 min.
+- 08/12: 5 h 36 min.
+
+**Contexto:** BatLLM, commit `bc68213`, entorno Windows y modelo `llama3.2:3b` para las pruebas con Ollama. Se actualizaron las dependencias a Modelito 1.4.9 y se creó una rama de trabajo independiente para el desarrollo del soporte V3.
+
+**Trabajo:**
+
+### 1. Experimentación con sesiones V2 y V3
+
+Se generaron sesiones V2 mediante la interfaz gráfica y V3 con las herramientas de investigación de BatLLM, utilizando tanto Ollama como respuestas predefinidas.
+
+Se utilizó el verificador de trazas V3 para comprobar su integridad y reproducibilidad, incluyendo una prueba controlada de disparos y sus efectos sobre el estado del juego.
+
+Se comparó la estructura de ambos formatos y se identificaron diferencias en la organización de turnos y jugadas, la información de las solicitudes al modelo y los datos registrados sobre las condiciones de ejecución.
+
+### 2. Análisis de compatibilidad funcional
+
+Mediante la inspección del Game Analyzer y el análisis del código fuente y la documentación con apoyo de ChatGPT, se evaluó la viabilidad de conservar las funcionalidades existentes al incorporar soporte para V3.
+
+Se analizaron el árbol de turnos, los controles de reproducción, la representación gráfica de las partidas, las pestañas de análisis y los mecanismos de detección de errores e inconsistencias.
+
+También se estudiaron las limitaciones asociadas a los diferentes modos de privacidad y las adaptaciones necesarias para interpretar correctamente la estructura de las trazas V3.
+
+### 3. Evaluación de nuevas capacidades de análisis
+
+Se estudió qué información adicional de V3 podría aprovecharse para ampliar las capacidades del Game Analyzer, especialmente en relación con el contexto enviado al modelo, el diagnóstico de invocaciones, la integridad de las trazas y las condiciones de ejecución.
+
+Se consideró la necesidad de mantener una interfaz accesible para usuarios con diferentes niveles de conocimiento técnico, evitando incorporar información que no aporte un valor claro al análisis de las partidas.
+
+### 4. Definición del alcance y publicación de issues
+
+A partir de los resultados obtenidos, se definió el alcance de la propuesta de incorporación de soporte V3, contemplando la compatibilidad con V2, los modos de privacidad, los mecanismos de verificación y la incorporación de pruebas automatizadas.
+
+Se estableció como criterio de diseño la separación, en la medida de lo posible, de la lógica de análisis y reproducción respecto de los componentes específicos de Kivy, facilitando su reutilización en futuras interfaces.
+
+Se redactaron y publicaron los siguientes issues:
+
+- [#8 - Game Analyzer: el resaltado del árbol de turnos no acompaña la reproducción](https://github.com/Taller-BatLLM/BatLLM/issues/8).
+- [#11 - Game Analyzer: incorporar soporte para trazas V3](https://github.com/Taller-BatLLM/BatLLM/issues/11).
+
+**Resultado:** se comprobó que las trazas V3 examinadas mediante el verificador pueden reproducirse sin volver a ejecutar el modelo de lenguaje, incluso cuando contienen comandos inválidos. Con asistencia de ChatGPT se identificaron los datos disponibles, las diferencias estructurales y las adaptaciones necesarias para su integración en el Game Analyzer.
+
+El análisis permitió establecer la viabilidad conceptual de conservar las principales funcionalidades existentes y definir el alcance de la contribución. No se inició la implementación.
+
+**Reflexión:** la incorporación de soporte V3 representa una oportunidad para ampliar las capacidades de análisis de las partidas y del comportamiento de los modelos, además de mantener las funcionalidades actuales. La disponibilidad de información adicional no implica necesariamente que toda ella deba incorporarse a la interfaz.
+
+**Siguiente paso:** discutir el alcance propuesto, diseñar la arquitectura de integración y preparar un plan de implementación y pruebas.
