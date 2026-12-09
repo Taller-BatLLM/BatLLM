@@ -95,12 +95,12 @@ Enable GitHub Actions on the workshop fork and protect its `main` with the
 available test checks. Keep upstream publishing credentials out of forks; the
 Homebrew publishing job runs only in `krahd/BatLLM`.
 
-The normal BatLLM setup installs the published `modelito==1.4.8`. A Modelito fork
+The normal BatLLM setup installs the published `modelito==1.4.9`. A Modelito fork
 is needed only for library changes. To test such changes, install the local
 Modelito checkout into the active BatLLM environment with
 `python -m pip install -e ../modelito`, then rerun BatLLM's non-live suite. Record
 both repositories' commit IDs in the pull request. Restore the published
-dependency with `python -m pip install --force-reinstall modelito==1.4.8` before
+dependency with `python -m pip install --force-reinstall modelito==1.4.9` before
 checking the standard workshop baseline again.
 
 Before the first session, run:
@@ -151,7 +151,7 @@ the problem, change, validation and remaining uncertainty for each task.
 | `src/configs/` | shipped defaults, alternate profiles, and config loader |
 | `src/util/paths.py` | repository, asset, user-state, and saved-session path resolution |
 | `src/tests/` | automated tests and smoke helpers |
-| `research/urucon2026/` | research runtime, schema, experiments, corpus, results, and artefact |
+| `research/urucon2026/` | research runtime, schema, experiments, corpus and results |
 | `create_release_bundles.py` | cross-platform release archive generator |
 | `create_homebrew_formula.py` | Homebrew formula generator |
 | `validate_packaging_smoke.py` | release-bundle and Homebrew validation |
@@ -180,7 +180,7 @@ flowchart LR
 1. `HomeScreen` collects one prompt per player.
 2. `GameBoard` starts the round when both prompts are ready.
 3. `OllamaConnector` builds the model messages and maintains independent or shared histories.
-4. The shared `src/llm/chat.py` adapter uses strict Modelito 1.4.8 requests with native options, structured roles, `stream: false`, and an explicit transport timeout.
+4. The shared `src/llm/chat.py` adapter uses strict Modelito 1.4.9 requests with native options, structured roles, `stream: false`, and an explicit transport timeout.
 5. `replay_engine.parse_model_response()` converts the returned text into BatLLM's bounded command grammar.
 6. The live bot executes the command.
 7. `HistoryManager` records prompts, responses, commands, states, and outcomes.
@@ -338,7 +338,6 @@ Current pull requests to `main` are covered by:
 - **Multiplatform Validation:** release-bundle generation on all three operating systems, Homebrew formula/package tests, and a mock-Ollama integration smoke.
 - **Python dependency audit:** `pip-audit` against `requirements.txt`.
 - **Dependency review:** high-severity dependency-diff review when the repository dependency graph is available.
-- **URUCON research validation:** focused research-facing tests, schema validation, experiments, and research-artefact packaging on Ubuntu/Python 3.12 when relevant paths change.
 
 Repository protection may require workflow-level checks rather than every matrix job individually. `docs/RELEASE_CRITERIA_1_0.md` records the current release gate.
 
@@ -386,6 +385,10 @@ python create_homebrew_formula.py \
   --github-tag v$(cat VERSION) \
   --formula-out /path/to/homebrew-krahd/Formula/batllm.rb
 ```
+
+Run the generator with Python 3.12 on Apple Silicon macOS. It embeds the wheels
+that `pip download` resolves for the host and refuses resolutions containing
+wheels for another platform.
 
 Tagged publication to `krahd/homebrew-tap` is handled by `.github/workflows/publish-homebrew-tap.yml` when the repository secret `HOMEBREW_TAP_TOKEN` is configured.
 
