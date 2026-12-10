@@ -168,9 +168,9 @@ def test_run_homebrew_install_smoke_reports_missing_brew(monkeypatch, tmp_path: 
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX installer execution")
-@pytest.mark.parametrize("supported_available", [True, False])
+@pytest.mark.parametrize("supported_available,lock_ok", [(True, True), (True, False), (False, True)])
 @pytest.mark.parametrize("channel", ["macos", "linux"])
-def test_bundle_installer_skips_unsupported_default(tmp_path, supported_available, channel):
+def test_bundle_installer_skips_unsupported_default(tmp_path, supported_available, lock_ok, channel):
     from create_release_bundles import linux_wrapper_contents, macos_wrapper_contents
 
     bundle = tmp_path / "Bundle with spaces"
@@ -192,7 +192,8 @@ def test_bundle_installer_skips_unsupported_default(tmp_path, supported_availabl
         candidate = commands / name
         candidate.write_text(
             f"#!{sys.executable}\n"
-            "import sys\nfrom pathlib import Path\n"
+            "import os, sys\nfrom pathlib import Path\n"
+            "if os.environ.get('PIP_CONFIG_FILE') != os.devnull: sys.exit(3)\n"
             f"with Path({str(log)!r}).open('a') as log:\n"
             f"    log.write({name!r} + ' ' + ' '.join(sys.argv[1:]) + '\\n')\n"
             "args = sys.argv[1:]\n"
@@ -203,28 +204,33 @@ def test_bundle_installer_skips_unsupported_default(tmp_path, supported_availabl
             "    target.parent.mkdir(parents=True)\n"
             "    target.write_text(Path(__file__).read_text())\n"
             "    target.chmod(0o755)\n"
+            "elif args == ['-I', '-m', 'pip', '--isolated', 'install', '--force-reinstall', '--no-deps', "
+            "'--only-binary=:all:', '--require-hashes', '-r', 'packaging/frozen/requirements-modelito.txt']:\n"
+            f"    sys.exit({0 if lock_ok else 1})\n"
             "elif args not in (\n"
             "    ['-I', 'src/util/compat.py', '--bundle-venv'],\n"
-            "    ['-I', '-m', 'pip', 'install', '--upgrade', 'pip'],\n"
-            "    ['-I', '-m', 'pip', 'install', '-r', 'requirements.txt'],\n"
+            "    ['-I', '-m', 'pip', '--isolated', 'install', '--upgrade', 'pip'],\n"
+            "    ['-I', '-m', 'pip', '--isolated', 'install', '-r', 'requirements.txt'],\n"
             "): sys.exit(2)\n"
         )
         candidate.chmod(0o755)
 
     result = subprocess.run(
         [shutil.which("bash"), str(script)], cwd=tmp_path,
-        env={**os.environ, "PATH": str(commands)}, capture_output=True, text=True, check=False,
+        env={**os.environ, "PATH": str(commands), "PIP_CONFIG_FILE": str(tmp_path / "ambient.conf"),
+             "PIP_FORCE_REINSTALL": "1"}, capture_output=True, text=True, check=False,
     )
     calls = log.read_text().splitlines()
     discovery = ["python3 -I src/util/compat.py", "python3.12 -I src/util/compat.py"]
     if supported_available:
-        assert result.returncode == 0, result.stderr
+        assert (result.returncode == 0) == lock_ok, result.stderr
         assert calls == discovery + [
             "python3.12 -I -m venv .venv_BatLLM",
             "python3.12 -I src/util/compat.py --bundle-venv",
-            "python3.12 -I -m pip install --upgrade pip",
-            "python3.12 -I -m pip install -r requirements.txt",
-        ]
+            "python3.12 -I -m pip --isolated install --upgrade pip",
+            "python3.12 -I -m pip --isolated install --force-reinstall --no-deps --only-binary=:all: "
+            "--require-hashes -r packaging/frozen/requirements-modelito.txt",
+        ] + (["python3.12 -I -m pip --isolated install -r requirements.txt"] if lock_ok else [])
         assert (bundle / ".venv_BatLLM/bin/python").exists()
     else:
         assert result.returncode != 0
@@ -357,31 +363,38 @@ def test_installer_dependency_checks_fail_closed(monkeypatch, tmp_path, failure)
     errors = packaging_smoke._verify_installed_dependencies(tmp_path, python, 10)
     assert bool(errors) == (failure is not None)
     assert calls[0][:2] == ["-I", "-c"]
+    assert calls[0][-3:] == [str(tmp_path), str(tmp_path / ".venv_BatLLM"), "bundle"]
     if failure in {"pin", "timeout"}:
         assert len(calls) == 1
     else:
         assert calls[1] == ["-I", "-m", "pip", "check"]
 
 
+@pytest.mark.parametrize("layout", ["bundle", "homebrew", "shared_bundle"])
 @pytest.mark.parametrize("installed_version,package_state,expected_success", [
-    ("1.4.9", "valid", True),
-    ("1.4.8", "valid", False),
+    ("1.5.2", "valid", True),
+    ("1.5.1", "valid", False),
     (None, "valid", False),
-    ("1.4.9", "missing", False),
-    ("1.4.9", "broken", False),
-    ("1.4.9", "no_client", False),
-    ("1.4.9", "shadowed", False),
+    ("1.5.2", "missing", False),
+    ("1.5.2", "broken", False),
+    ("1.5.2", "no_client", False),
+    ("1.5.2", "shadowed", False),
+    ("1.5.2", "missing_catalogue", False),
+    ("1.5.2", "invalid_catalogue", False),
+    ("1.5.2", "empty_catalogue", False),
+    ("1.5.2", "wrong_prefix", False),
 ])
 def test_installer_dependency_probe_in_real_isolated_venv(
-    tmp_path, installed_version, package_state, expected_success
+    tmp_path, layout, installed_version, package_state, expected_success
 ):
     import venv
 
     stage = tmp_path / "bundle with spaces"
     stage.mkdir()
-    (stage / "requirements.txt").write_text("modelito==1.4.9\n", encoding="utf-8")
-    environment = stage / ".venv_BatLLM"
-    venv.EnvBuilder(with_pip=False).create(environment)
+    (stage / "requirements.txt").write_text("modelito==1.5.2\n", encoding="utf-8")
+    environment = (stage / ".venv_BatLLM" if layout != "homebrew"
+                   else tmp_path / "libexec" / "venv")
+    venv.EnvBuilder(with_pip=False, system_site_packages=layout != "bundle").create(environment)
     python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     if installed_version is not None:
         # Supply disposable package metadata and source; no network or model access.
@@ -403,6 +416,13 @@ def test_installer_dependency_probe_in_real_isolated_venv(
                 "no_client": "pass\n",
             }.get(package_state, "class Client: pass\n")
             (package / "__init__.py").write_text(source, encoding="utf-8")
+            if package_state != "missing_catalogue":
+                data = package / "data"
+                data.mkdir()
+                contents = {"invalid_catalogue": "{", "empty_catalogue": "{}"}.get(
+                    package_state, '{"size_bands": [{"max_input_tokens": 256, "timeout_seconds": 6}]}'
+                )
+                (data / "ollama_remote_timeout_catalog.json").write_text(contents, encoding="utf-8")
         if package_state == "shadowed":
             foreign = tmp_path / "foreign"
             foreign.mkdir()
@@ -410,14 +430,65 @@ def test_installer_dependency_probe_in_real_isolated_venv(
             (Path(site) / "shadow.pth").write_text(
                 f"import sys; sys.path.insert(0, {str(foreign)!r})\n", encoding="utf-8"
             )
+    expected_prefix = environment if package_state != "wrong_prefix" else tmp_path / "other"
     result = subprocess.run(
-        [str(python), "-I", "-c", packaging_smoke._INSTALL_DEPENDENCY_PROBE, str(stage)],
+        [str(python), "-I", "-c", packaging_smoke._INSTALL_DEPENDENCY_PROBE,
+         str(stage), str(expected_prefix), "homebrew" if layout == "homebrew" else "bundle"],
         capture_output=True, text=True, check=False,
     )
-    assert (result.returncode == 0) == expected_success, result.stderr
-    if package_state == "shadowed":
+    assert (result.returncode == 0) == (expected_success and layout != "shared_bundle"), result.stderr
+    if package_state == "wrong_prefix":
+        assert "did not create an isolated virtual environment" in result.stderr
+    elif layout == "shared_bundle":
+        assert "permits system packages" in result.stderr
+    elif package_state == "shadowed":
         assert "would not resolve" in result.stderr
         assert "foreign import" not in result.stderr
+
+
+@pytest.mark.parametrize("pin,installed,layout,catalogue,success", [
+    ("1.4.9", "1.4.9", "historical-bundle-1.4.9", None, True),
+    ("1.4.9", "1.4.9", "bundle", None, False),
+    ("1.4.9", "1.4.9", "homebrew", None, False),
+    ("1.5.2", "1.5.2", "historical-bundle-1.4.9", None, False),
+    ("1.4.9", "1.5.2", "historical-bundle-1.4.9", None, False),
+    ("1.4.9", "1.4.9", "historical-bundle-1.4.9", "{", False),
+    ("1.4.9", "1.4.9", "historical-bundle-1.4.9", "{}", False),
+    ("1.5.2", "1.5.2", "bundle", None, False),
+])
+def test_historical_catalogue_exception_is_exact_and_candidate_stays_strict(
+    tmp_path, pin, installed, layout, catalogue, success
+):
+    import venv
+
+    (tmp_path / "requirements.txt").write_text(f"modelito=={pin}\n", encoding="utf-8")
+    environment = tmp_path / ".venv_BatLLM"
+    venv.EnvBuilder(with_pip=False).create(environment)
+    python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    site = Path(subprocess.check_output(
+        [str(python), "-I", "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"],
+        text=True,
+    ).strip())
+    info = site / f"modelito-{installed}.dist-info"
+    info.mkdir()
+    (info / "METADATA").write_text(
+        f"Metadata-Version: 2.1\nName: modelito\nVersion: {installed}\n", encoding="utf-8"
+    )
+    package = site / "modelito"
+    package.mkdir()
+    (package / "__init__.py").write_text("class Client: pass\n", encoding="utf-8")
+    if catalogue is not None:
+        data = package / "data"
+        data.mkdir()
+        (data / "ollama_remote_timeout_catalog.json").write_text(catalogue, encoding="utf-8")
+    result = subprocess.run(
+        [str(python), "-I", "-c", packaging_smoke._INSTALL_DEPENDENCY_PROBE,
+         str(tmp_path), str(environment), layout],
+        capture_output=True, text=True, check=False,
+    )
+    assert (result.returncode == 0) == success, result.stderr
+    if success:
+        assert "Historical Modelito 1.4.9 baseline: timeout catalogue absent" in result.stdout
 
 
 @pytest.mark.parametrize("suffix", [".zip", ".tar.gz"])
@@ -610,3 +681,37 @@ def test_windows_job_accounting_layout_matches_win32_abi():
     # mistake an exited installer for a running descendant.
     assert ctypes.sizeof(JobAccounting) == 48
     assert JobAccounting.active_processes.offset == 40
+
+
+@pytest.mark.parametrize("pin,lock,valid", [
+    ("modelito==1.5.2", "modelito==1.5.2 --hash=sha256:" + "a" * 64, True),
+    ("modelito==1.5.1", "modelito==1.5.2 --hash=sha256:" + "a" * 64, False),
+    ("modelito==1.5.2", "modelito==1.5.2 --hash=sha256:bad", False),
+    ("modelito==1.5.2", "modelito==1.5.2 --hash=sha256:" + "a" * 64 + "\n--extra-index-url https://example.invalid", False),
+    ("modelito==1.5.2\nmodelito==1.5.2", "modelito==1.5.2 --hash=sha256:" + "a" * 64, False),
+])
+def test_platform_bundle_modelito_lock_validation(tmp_path, pin, lock, valid):
+    from create_release_bundles import MODELITO_LOCK, validate_modelito_lock
+    lock_path = tmp_path / MODELITO_LOCK
+    lock_path.parent.mkdir(parents=True)
+    lock_path.write_text(lock, encoding="utf-8")
+    (tmp_path / "requirements.txt").write_text(pin, encoding="utf-8")
+    if valid:
+        validate_modelito_lock(tmp_path)
+    else:
+        with pytest.raises(ValueError, match="verified wheel lock"):
+            validate_modelito_lock(tmp_path)
+
+
+def test_windows_installer_checks_locked_wheel_before_other_dependencies():
+    from create_release_bundles import windows_wrapper_contents
+    script = windows_wrapper_contents("0.3.6")["install-batllm.bat"]
+    assert 'set "PIP_CONFIG_FILE=nul"\r\n' in script
+    assert script.index('PIP_CONFIG_FILE=nul') < script.index('-m pip --isolated')
+    assert script.count('-m pip --isolated install') == 3
+    assert (
+        "pip --isolated install --force-reinstall --no-deps --only-binary=:all: --require-hashes "
+        "-r packaging\\frozen\\requirements-modelito.txt\r\n"
+        "if errorlevel 1 exit /b 1\r\n"
+        ".\\.venv_BatLLM\\Scripts\\python -I -m pip --isolated install -r requirements.txt"
+    ) in script

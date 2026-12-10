@@ -36,15 +36,18 @@ def required_members_for_artifact(filename: str) -> tuple[str, ...]:
     if filename.endswith("-source.zip") or filename.endswith("-source.tar.gz"):
         return ("run_batllm.py", "run_game_analyzer.py")
     if filename.endswith("-windows.zip"):
-        return ("install-batllm.bat", "run-batllm.bat", "run-game-analyzer.bat")
+        return ("install-batllm.bat", "run-batllm.bat", "run-game-analyzer.bat",
+                "packaging/frozen/requirements-modelito.txt")
     if filename.endswith("-macos.zip"):
         return (
             "install-batllm.command",
             "run-batllm.command",
             "run-game-analyzer.command",
+            "packaging/frozen/requirements-modelito.txt",
         )
     if filename.endswith("-linux.tar.gz"):
-        return ("install-batllm.sh", "run-batllm.sh", "run-game-analyzer.sh")
+        return ("install-batllm.sh", "run-batllm.sh", "run-game-analyzer.sh",
+                "packaging/frozen/requirements-modelito.txt")
     return ()
 
 
@@ -260,6 +263,7 @@ def run_release_installer_smoke(
     timeout_seconds: float,
     artifact_key: str | None = None,
     check_profile: Callable[[Path, Path], None] | None = None,
+    historical_baseline: bool = False,
 ) -> list[str]:
     errors: list[str] = []
     version = read_version(root)
@@ -338,7 +342,11 @@ def run_release_installer_smoke(
                     errors.append("installer smoke failed: virtualenv Python compatibility check failed")
                     errors.extend(value.strip() for value in (out, err) if value.strip())
             if not errors:
-                errors.extend(_verify_installed_dependencies(stage_root, expected_python, timeout_seconds))
+                if historical_baseline:
+                    errors.extend(_verify_installed_dependencies(
+                        stage_root, expected_python, timeout_seconds, historical_baseline=True))
+                else:
+                    errors.extend(_verify_installed_dependencies(stage_root, expected_python, timeout_seconds))
             if not errors and check_profile is not None:
                 check_profile(stage_root, expected_python)
 
@@ -358,19 +366,25 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1]).resolve()
-expected_prefix = root / ".venv_BatLLM"
+expected_prefix = Path(sys.argv[2]).resolve()
 if Path(sys.prefix).resolve() != expected_prefix.resolve() or sys.prefix == sys.base_prefix:
     raise SystemExit("installer did not create an isolated virtual environment")
 config = (expected_prefix / "pyvenv.cfg").read_text(encoding="utf-8")
 settings = dict(line.strip().lower().split("=", 1) for line in config.splitlines() if "=" in line)
-if not any(key.strip() == "include-system-site-packages" and value.strip() == "false"
-           for key, value in settings.items()):
+system_sites = next((value.strip() for key, value in settings.items()
+                     if key.strip() == "include-system-site-packages"), None)
+# Homebrew intentionally creates venvs with brewed Python site packages enabled.
+# This exception never permits Modelito itself to resolve outside the expected prefix.
+if system_sites != "false" and not (system_sites == "true" and sys.argv[3] == "homebrew"):
     raise SystemExit("installer environment permits system packages or has unknown isolation")
 pins = [line.partition("==")[2].strip()
         for line in (root / "requirements.txt").read_text(encoding="utf-8").splitlines()
         if line.strip().lower().startswith("modelito==")]
 if len(pins) != 1 or not pins[0]:
     raise SystemExit("bundle does not contain exactly one explicit Modelito pin")
+historical = sys.argv[3] == "historical-bundle-1.4.9"
+if historical and pins != ["1.4.9"]:
+    raise SystemExit("historical catalogue exception requires the exact Modelito 1.4.9 pin")
 distribution = metadata.distribution("modelito")
 if not Path(distribution.locate_file("")).resolve().is_relative_to(expected_prefix.resolve()):
     raise SystemExit("Modelito distribution is not installed in the bundle environment")
@@ -385,13 +399,42 @@ if spec is None or spec.origin is None or Path(spec.origin).resolve() != expecte
 import modelito
 if Path(modelito.__file__).resolve() != expected_module or not callable(getattr(modelito, "Client", None)):
     raise SystemExit("installed Modelito import or Client API is invalid")
+# The 1.5.0 wheel silently fell back to defaults when this resource was missing.
+import json
+catalogue = expected_module.parent / "data" / "ollama_remote_timeout_catalog.json"
+if not catalogue.resolve().is_relative_to(expected_prefix):
+    raise SystemExit("installed Modelito timeout catalogue is outside the environment")
+# The pinned historical 1.4.9 wheel also omitted this resource. An upgrade
+# must start from that real published baseline, not a repaired old package.
+# Only absence is permitted, and never for the candidate or Homebrew.
+if historical and not catalogue.exists() and not catalogue.is_symlink():
+    print("Historical Modelito 1.4.9 baseline: timeout catalogue absent")
+else:
+    if not catalogue.is_file():
+        raise SystemExit("installed Modelito timeout catalogue is missing or outside the environment")
+    try:
+        data = json.loads(catalogue.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SystemExit("installed Modelito timeout catalogue is unreadable") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("size_bands"), list) or not data["size_bands"]:
+        raise SystemExit("installed Modelito timeout catalogue has no size bands")
 """
 
 
-def _verify_installed_dependencies(stage_root: Path, python: Path, timeout_seconds: float) -> list[str]:
-    """Check installed dependency metadata and import without launching a GUI."""
+def _verify_installed_dependencies(
+    stage_root: Path, python: Path, timeout_seconds: float, *,
+    expected_prefix: Path | None = None, homebrew: bool = False,
+    historical_baseline: bool = False,
+) -> list[str]:
+    """Check installed dependency metadata, import and resources without launching a GUI."""
+    if historical_baseline and homebrew:
+        return ["historical Modelito catalogue exception is not available for Homebrew"]
+    prefix = expected_prefix if expected_prefix is not None else stage_root / ".venv_BatLLM"
+    layout = ("historical-bundle-1.4.9" if historical_baseline else
+              "homebrew" if homebrew else "bundle")
     for args, description in (
-        (["-I", "-c", _INSTALL_DEPENDENCY_PROBE, str(stage_root)], "isolated Modelito pin"),
+        (["-I", "-c", _INSTALL_DEPENDENCY_PROBE, str(stage_root), str(prefix), layout],
+         "Modelito pin and resources in the expected environment"),
         (["-I", "-m", "pip", "check"], "installed dependency consistency"),
     ):
         try:
