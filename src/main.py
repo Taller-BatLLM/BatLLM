@@ -264,6 +264,10 @@ def main() -> int:
     Config.write()
     if hasattr(Window, "maximize"):
         Window.maximize()
+    # Set minimum window size to 1280x640
+    Window.minimum_width = 1280
+    Window.minimum_height = 640
+    
     BatLLM().run()
     return 0
 
