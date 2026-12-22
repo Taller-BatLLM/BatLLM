@@ -4,6 +4,17 @@
 
 ## Unreleased
 
+### Window-size repair — 20 December 2026
+
+- made Settings usable in small windows: the titles and action buttons stay
+  fixed, the sliders and checkboxes scroll, and button labels wrap when the
+  window is narrow; corrected the "BattLLM" title typo;
+- set a 1280×640 minimum size for the main window, which excludes the 800×600
+  layout that clipped command headings and footer actions (audit item A3);
+- stopped the main-screen header text and the History buttons from clipping; and
+- added layout regressions that parse the kv files, because headless CI has no
+  window provider. Verified on Windows 10 at 100 % scaling only.
+
 ### Modelito consumer audit — 30 November 2026
 
 - verified the published Modelito 1.4.9 dependency through BatLLM's strict

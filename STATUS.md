@@ -1,6 +1,6 @@
 # BatLLM status
 
-Last updated: 2026-12-08 20:43
+Last updated: 2026-12-20 22:47
 
 ## Project and release phase
 
@@ -15,6 +15,7 @@ BatLLM is a Python/Kivy research, education and two-player battle game. Human pr
 - Only the latest model selection persists after readiness succeeds; selection never automatically unloads other models. Both management interfaces confirm deletion, unload and download actions. Startup never pulls missing models.
 - Remote model-family catalogue discovery uses Modelito at the configured endpoint; failures remain explicit and both interfaces retain confirmed downloads by entered model name.
 - Atomic configuration and session persistence. Session-v2 exports contain completed turns, frozen rules and a configuration metadata snapshot, without live metadata queries during saving.
+- The main window enforces a 1280×640 minimum size. Settings keeps its titles and action buttons fixed, scrolls the sliders and checkboxes, and wraps button labels in narrow windows.
 - Game Analyzer validates action records and replay states, and flags response–command disagreement and turn-continuity breaks.
 - Headless schema-v3 research runtime and verifier use the committed JSON Schema before semantic checks and preserve application-level invocation evidence, grounding, replay and semantic-event checks. This does not authenticate model execution or historical traces.
 
@@ -54,6 +55,18 @@ Shipped defaults in `src/configs/config.yaml` are read-only. Preferences and rel
 Both management interfaces use explicit BatLLM endpoints and the guarded service facade. Temporary game/UI settings are excluded from incidental preference saves. Ownership receipts are stored in the user directory, allowing a helper subprocess to start a service that the application can later stop safely.
 
 ## Validation evidence
+
+The window-size repair of 20 December 2026 (workshop issue 5) passed the
+non-live suite (**348 passed, 8 skipped**) on Windows 10 with Python 3.12. Five
+new layout regressions in `src/tests/test_window_layout.py` parse the kv files
+without building widgets, because headless CI has no window provider; all five
+fail against the previous layout. On Windows 10 at 100 % scaling, Settings was
+measured at 1920×1009, 1366×728 and 800×600 with all buttons fully visible, and
+the real application scrolled Settings, wrapped button labels and stopped
+resizing at 1280×640. Hidden-window captures of the main screen at 1280×640 and
+1920×1009 showed the header, game status, command headings, History buttons and
+footer complete. macOS, Linux, 125 %/150 % display scaling and gameplay with
+populated command histories were not checked.
 
 The 30 November Modelito 1.4.9 consumer audit passed the Python 3.12 core
 preflight (**4 passed**) and non-live suite (**349 passed, 2 skipped**) in a
@@ -116,7 +129,7 @@ Earlier evidence remains in the [27 October native rehearsal](docs/NATIVE_REHEAR
 - **Homebrew channel not yet published:** `krahd/homebrew-tap` contains no `batllm` formula and the newest repository tag is `v0.3.0`, so the README's `brew install` command cannot succeed until a `v0.3.6` tag is pushed and the publishing workflow runs. The job is restricted to `krahd/BatLLM`, now renders the formula on an Apple Silicon macOS runner, and the generator rejects wheels for other platforms or Python versions. The CI Homebrew dry-run uses the same runner and Python 3.12. On 10 November 2026 the generator rendered a syntactically valid 31-resource formula from the worktree on Apple Silicon macOS; no Homebrew install was run against it, and the workflow itself, the shared token's provider-side scope and its rotation remain unvalidated.
 
 - **A1/A2 repaired:** bundle installers select/check Python 3.10–3.12 and smoke checks validate the installed interpreter; the analyser uses a single custom file-list layout so native row selection works. Windows/Linux native installer acceptance remains unrun.
-- **A3 — small-window gameplay:** command headings and footer actions clip/overlap at 800×600. Enlarging the window worked; responsive/minimum-size behaviour needs repair.
+- **A3 — small-window gameplay, partly repaired:** the main window can no longer shrink below 1280×640, which excludes the 800×600 layout that clipped command headings and footer actions; the header and History buttons no longer clip. Native pointer and readability checks with populated command histories, macOS/Linux behaviour and Windows display scaling above 100 % remain unverified.
 - **A4 — download deadline:** management downloads check elapsed time only after an event arrives. A local delayed stream exceeded the requested total timeout. Enforce the remaining deadline during reads and add a partial-progress stall regression.
 - Native first-run on Linux/Windows, Homebrew GUI gameplay/save, missing/stopped/unresponsive Ollama UI recovery, actual download/deletion, native malformed-output and damage/fatal-shot paths, exhaustive save/exit/recovery and accessibility remain acceptance work. See the audit for the exact scope.
 - User configurations created by the configurator's earlier first-run behaviour may still hold an empty model, a 10-second timeout and a null context size; they are not repaired automatically. Deleting those keys from the user `config.yaml` restores the shipped defaults.
@@ -127,4 +140,4 @@ Earlier evidence remains in the [27 October native rehearsal](docs/NATIVE_REHEAR
 - Finish the UI consistency and accessibility work in `docs/UI_UNIFICATION_PLAN_1_0.md` before 1.0 sign-off.
 - Longer term: separate remaining Kivy coordination, then design the server contract for networked play before adding clients or shared repositories.
 
-Last updated: 2026-12-08 20:43
+Last updated: 2026-12-20 22:47
