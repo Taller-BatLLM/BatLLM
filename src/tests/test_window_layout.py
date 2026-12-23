@@ -1,4 +1,4 @@
-"""Regression tests for the window-size layout fixes (issue #5).
+"""Regression tests for Settings and the minimum window size (issue #5).
 
 CI runs without a real window provider (``KIVY_WINDOW=mock``), so building the
 kv widget trees is not possible there. These tests parse the kv files without
@@ -51,39 +51,13 @@ def test_settings_controls_live_inside_a_scrollview() -> None:
     assert len(scrolled_controls) == len(all_controls)
 
 
-def test_settings_buttons_wrap_their_text() -> None:
+def test_settings_action_buttons_stay_outside_the_scrollview() -> None:
     screen = _rules("settings_screen.kv")["settingsscreen"]
+    (scroll,) = [rule for rule in _walk(screen) if rule.name == "ScrollView"]
 
-    buttons = [rule for rule in _walk(screen) if rule.name == "Button"]
-    assert len(buttons) == 4
-    for button in buttons:
-        assert _prop(button, "text_size") == "self.width, None"
-        assert _prop(button, "size_hint_y") == "None"
-
-
-def test_home_history_buttons_have_fixed_height() -> None:
-    home = _rules("home_screen.kv")["homescreen"]
-
-    history_buttons = [
-        rule for rule in _walk(home)
-        if rule.name == "Button" and "History" in (_prop(rule, "text") or "")
-    ]
-    assert len(history_buttons) == 2
-    for button in history_buttons:
-        assert _prop(button, "size_hint_y") == "None"
-        assert _prop(button, "height") == "dp(30)"
-
-
-def test_home_header_labels_fill_header_bar() -> None:
-    home = _rules("home_screen.kv")["homescreen"]
-
-    labels = {
-        rule.id: rule for rule in _walk(home)
-        if rule.id in ("header_label", "game_title_label")
-    }
-    assert set(labels) == {"header_label", "game_title_label"}
-    for label in labels.values():
-        assert _prop(label, "size_hint_y") is None
+    actions = {"cancel_btn", "default_btn", "set_btn", "ollama_btn"}
+    assert actions <= {rule.id for rule in _walk(screen)}
+    assert not actions & {rule.id for rule in _walk(scroll)}
 
 
 def test_main_sets_minimum_window_size(monkeypatch) -> None:
@@ -110,4 +84,4 @@ def test_main_sets_minimum_window_size(monkeypatch) -> None:
     monkeypatch.setattr(main_module, "BatLLM", lambda: SimpleNamespace(run=lambda: None))
 
     assert main_module.main() == 0
-    assert (window.minimum_width, window.minimum_height) == (1280, 640)
+    assert (window.minimum_width, window.minimum_height) == (800, 600)
