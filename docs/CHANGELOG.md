@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### Minimum window size — 22 December 2026
+
+- Set an 800×600 minimum size for the game window, the smallest size covered by the gameplay layout checks.
+- Added regression checks for the Settings scroll area, its fixed action buttons and the minimum window size.
+
 ### Desktop OpenAI gameplay
 
 - Added an OpenAI selector, model-access check and per-move confirmation to the desktop game. Ollama remains the default.

@@ -41,7 +41,7 @@ Builder.load_file(str(view_path("analyzer_review_screen.kv")))
 
 
 class BatLLM(MDApp):
-    """This is the main application class for BattLLM.
+    """This is the main application class for BatLLM.
     Using Kivy, it initialises the screen manager and sets up the application's windows
 
     Args:
@@ -409,6 +409,10 @@ def main() -> int:
     Config.write()
     if hasattr(Window, "maximize"):
         Window.maximize()
+    # Smallest size the gameplay and Settings layouts support
+    Window.minimum_width = 800
+    Window.minimum_height = 600
+
     BatLLM().run()
     return 0
 
